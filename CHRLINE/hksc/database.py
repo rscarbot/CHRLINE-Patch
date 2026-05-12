@@ -2,6 +2,7 @@
 import json
 import sqlite3
 import time
+import threading
 from abc import abstractclassmethod
 from typing import TYPE_CHECKING, Optional
 
@@ -30,7 +31,8 @@ class BaseDatabase:
         self.__logger = self.cl.get_logger("DB")
         self.logger = self.__logger.overload(self._LOG_KEY)
         self.logger.info("Initialize database...")
-        self._ezLocker = False
+        self._ezLocker = threading.Event()
+        self._ezLocker.set()
         self.loadDatabase()
 
     @abstractclassmethod
@@ -38,14 +40,13 @@ class BaseDatabase:
         raise NotImplementedError
 
     def _lock(self):
-        self._ezLocker = True
+        self._ezLocker.clear()
 
     def _lockRrelease(self):
-        self._ezLocker = False
+        self._ezLocker.set()
 
     def _checkLock(self):
-        while self._ezLocker:
-            time.sleep(1 / 1000)
+        self._ezLocker.wait()
         return True
 
 
